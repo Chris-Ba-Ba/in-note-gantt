@@ -11,20 +11,27 @@ A Gantt chart is a schedule drawn as horizontal bars on a calendar, one row per 
 1. Open a note and place the cursor where the chart should go.
 2. Run the command **Insert Gantt chart** from the command palette.
 3. Switch to reading view or live preview. An empty two-week chart appears.
-4. Select **Add row**, type a row name, and start drawing bars.
+4. Select **+ Row**, type a row name, and start drawing bars.
+5. To group rows under a named heading, such as "Planning" or "Work", select **+ Section** and type the heading. Rows added after it belong to it.
 
 ## Edit a chart
 
 - **Draw a bar:** drag across a row, double-click a day, or select the **+** next to the row name.
 - **Move or stretch a bar:** drag the bar, or drag either end. Bars snap to half days.
 - **Rename or delete a bar:** double-click it to rename it, or right-click it for a menu.
-- **Row color:** select the small square next to the row name and pick one of sixteen colors.
+- **Type a bar's dates:** right-click the bar and choose **Set dates…**. Type the start and end as MM/DD/YYYY and pick the half of the day for each. If the dates fall outside the chart, the chart's dates widen to show the bar.
+- **Row color:** select the small square next to the row name and pick any color in the color picker. Right-click the row and choose "Use default color" to go back to the theme color.
+- **Calendar view:** select **Calendar** at the top right of a chart to see two months side by side, with each bar as a colored strip. **Gantt** switches back. The arrows step one month. Bars are changed in the Gantt view, or by right-clicking a strip and choosing **Set dates…**.
+- **Reorder rows:** drag the dotted handle at the left of a row up or down. A row moves within its own section.
 - **Move, delete or group rows:** right-click a row name to move it up or down, delete it, or add a section heading above it.
 - **Dates shown:** select the date button above the chart and pick one, two or four weeks, or custom dates.
 - **Name column width:** drag the border between the names and the dates.
+- **Scroll:** use the scroll bar under the dates. The arrows at its two ends move one day at a time.
 - **Undo:** click the chart, then press Ctrl+Z (Cmd+Z on Mac).
 
 Weekends are shaded and a line marks today.
+
+![The same chart in the calendar view](images/calendar.png)
 
 ## See all charts together
 
@@ -32,6 +39,8 @@ Select the calendar icon in the left ribbon, or run **Open combined Gantt chart*
 
 ![All charts on one timeline](images/combined-tab.png)
 
+- The timeline fills the width of the tab. The date button sets where it starts, and the scroll bar and its arrows move it a day at a time.
+- **Calendar** shows as many months side by side as fit the tab. The arrows step one month at a time.
 - Bars can be dragged here too. Each change is written back to the note it came from.
 - Rows, colors, sections and the chart's own dates are edited in the note.
 - Select a note's heading to open that note. Select the arrow beside it to fold its rows away.
@@ -43,6 +52,8 @@ Select **Filter** to choose which notes, sections and activities to show. The se
 To keep a filter for later, select **Save current filter as…** and give it a name. Saved filters appear as buttons beside the Filter button. Right-click one to rename or delete it.
 
 ![The filter drop-down](images/combined-filter.png)
+
+![The combined chart as a calendar](images/combined-calendar.png)
 
 ## The text format
 
@@ -61,6 +72,7 @@ row: Permits
 ````
 
 - `range:` is the first and last day shown.
+- `view: calendar` opens the chart in the calendar view. Without it, the chart opens as a Gantt chart.
 - `section:` is a heading over the rows below it.
 - `row:` is a row name, with an optional color.
 - `- name | dates` is a bar on the row above it. A single date is the whole day. `pm` on a start date means the bar starts at noon, and `am` on an end date means it ends at noon.

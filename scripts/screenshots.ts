@@ -42,11 +42,20 @@ const shot = (name: string) => page.locator('#root').screenshot({ path: `${dir}i
 await page.setContent(html);
 await page.evaluate(s => (window as any).start(s), kitchen);
 await shot('chart-in-note');
+await page.getByRole('button', { name: 'Calendar' }).click();
+await page.waitForTimeout(200);
+await shot('calendar');
 
-await page.setContent(html);
+// The combined chart fills its tab, so it is shown in a wider tab.
+await page.setViewportSize({ width: 1300, height: 700 });
+await page.setContent(html.replace('#root{width:860px}', '#root{width:1260px}'));
 await page.evaluate(n => (window as any).openTab(n), { 'Projects/Kitchen.md': '```gantt\n' + kitchen + '\n```\n', 'Projects/Garden.md': '```gantt\n' + garden + '\n```\n' });
 await shot('combined-tab');
 await page.locator('.gantt-filter-button').click();
-await page.setViewportSize({ width: 900, height: 800 });
+await page.setViewportSize({ width: 1300, height: 800 });
 await shot('combined-filter');
+await page.locator('.gantt-filter-button').click();
+await page.getByRole('button', { name: 'Calendar' }).click();
+await page.waitForTimeout(200);
+await shot('combined-calendar');
 await browser.close();

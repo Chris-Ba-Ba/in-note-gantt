@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parse, serialize, parseSpan, formatSpan, dayOf, dragSpan, drawSpan, nextBarSpan, fitSpan, newRow, moveItem, setWeeks, type Row } from '../src/model.ts';
+import { dayOfUS, usOf, parse, serialize, parseSpan, formatSpan, dayOf, dragSpan, drawSpan, nextBarSpan, fitSpan, newRow, moveItem, moveRow, setWeeks, type Row } from '../src/model.ts';
 
 const D = dayOf('2026-12-03'); // a Thursday
 
@@ -145,4 +145,38 @@ test('am/pm written on the range line still gives whole days', () => {
   const c = parse('range: 2026-12-01 pm to 2026-12-14 am', D);
   assert.equal(c.from, dayOf('2026-12-01'));
   assert.equal(c.to, dayOf('2026-12-14'));
+});
+
+test('moveRow keeps a row inside its own section', () => {
+  const names = (s: string, i: number, j: number) => { const c = parse(s, D); const k = moveRow(c, i, j); return [c.items.map(x => x.name).join(','), k]; };
+  // rows above the first heading are their own group
+  assert.deepEqual(names('row: A\nrow: B\nsection: S\nrow: C', 0, 3), ['B,A,S,C', 1]);
+  // first and last rows of a section stop at its ends
+  assert.deepEqual(names('section: S\nrow: A\nrow: B\nrow: C\nsection: T\nrow: D', 1, 0), ['S,A,B,C,T,D', 1]);
+  assert.deepEqual(names('section: S\nrow: A\nrow: B\nrow: C\nsection: T\nrow: D', 3, 5), ['S,A,B,C,T,D', 3]);
+  assert.deepEqual(names('section: S\nrow: A\nrow: B\nrow: C', 3, 1), ['S,C,A,B', 1]);
+  // a row alone in its section cannot move, not even into an empty section next to it
+  assert.deepEqual(names('section: S\nrow: A\nsection: Empty\nsection: T\nrow: B', 1, 3), ['S,A,Empty,T,B', 1]);
+  assert.deepEqual(names('section: S\nsection: T\nrow: B', 2, 0), ['S,T,B', 2]);
+});
+
+test('MM/DD/YYYY dates: read and written; impossible dates refused', () => {
+  assert.equal(dayOfUS('12/03/2026'), D);
+  assert.equal(dayOfUS(' 12/3/2026 '), D);
+  assert.ok(isNaN(dayOfUS('02/30/2026')));
+  assert.ok(isNaN(dayOfUS('2026-12-03')));
+  assert.equal(usOf(D), '12/03/2026');
+});
+
+test('view: calendar is read, saved after the range, and dropped when back to Gantt; "months" reads as calendar', () => {
+  const src = 'range: 2026-12-01 to 2026-12-14\nview: calendar\nrow: A\n- | 2026-12-03';
+  const c = parse(src, D);
+  assert.equal(c.view, 'calendar');
+  assert.equal(serialize(c), src);
+  assert.deepEqual(parse(serialize(c), D), c);
+  assert.equal(serialize(parse(src.replace('calendar', 'months'), D)), src); // written by a short-lived version (D49)
+  c.view = 'gantt';
+  assert.equal(serialize(c), 'range: 2026-12-01 to 2026-12-14\nrow: A\n- | 2026-12-03');
+  assert.equal(parse('view: gantt', D).view, 'gantt');
+  assert.deepEqual(parse('view: list', D).extra, ['view: list']); // not understood: kept as written
 });

@@ -1,7 +1,7 @@
 {
   "id": "in-note-gantt",
   "name": "In-Note Gantt Chart",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minAppVersion": "1.4.0",
   "description": "Draw and edit Gantt charts inside your notes, and see every chart on one shared timeline with filters by note and section.",
   "author": "Chris-Ba-Ba",

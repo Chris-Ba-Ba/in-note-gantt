@@ -3,6 +3,7 @@
 // Format (one line each, blank lines ignored):
 //   range: 2026-12-01 to 2026-12-14          visible days, both inclusive
 //   label-width: 260                         optional width of the name column, in pixels
+//   view: calendar                           optional: opens as the two-month calendar (no line = Gantt)
 //   section: Phase 1                         heading that groups the rows below it
 //   row: Design | #4a9eff                    row name, optional color
 //   - Sketch | 2026-12-03 to 2026-12-05 am   bar on the row above: name | dates
@@ -15,7 +16,8 @@ export interface Row { kind: 'row'; name: string; color: string; bars: Bar[]; ex
 export interface Section { kind: 'section'; name: string; extra: string[] }
 export type Item = Row | Section;
 export interface Range { from: number; to: number } // days, both included
-export interface Chart { from: number; to: number; labelWidth: number; items: Item[]; extra: string[] } // days both included
+export type ViewKind = 'gantt' | 'calendar'; // calendar = two months side by side (D50)
+export interface Chart { from: number; to: number; labelWidth: number; view: ViewKind; items: Item[]; extra: string[] } // days both included
 
 export const LABEL_WIDTH = 220, MIN_LABEL = 120, MAX_LABEL = 600;
 export const PAST_DAYS = 2; // a chart never starts more than this many days before today
@@ -37,6 +39,15 @@ function point(s: string, isEnd: boolean): number | null {
   const half = m[2]?.toLowerCase();
   return isEnd ? 2 * d + (half === 'am' ? 1 : 2) : 2 * d + (half === 'pm' ? 1 : 0);
 }
+
+// Dates typed as MM/DD/YYYY (D41). NaN when the text is not a real date.
+export function dayOfUS(s: string) {
+  const m = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})\s*$/.exec(s);
+  if (!m) return NaN;
+  const iso = `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`, d = dayOf(iso);
+  return isoOf(d) === iso ? d : NaN;
+}
+export const usOf = (day: number) => { const [y, m, d] = isoOf(day).split('-'); return `${m}/${d}/${y}`; };
 
 export function parseSpan(s: string): { start: number; end: number } | null {
   const [a, b = a] = s.split(/\s+to\s+/i);
@@ -60,18 +71,21 @@ function split(s: string): [string, string] {
 }
 
 export function parse(source: string, now = today()): Chart {
-  const chart: Chart = { from: NaN, to: NaN, labelWidth: LABEL_WIDTH, items: [], extra: [] };
+  const chart: Chart = { from: NaN, to: NaN, labelWidth: LABEL_WIDTH, view: 'gantt', items: [], extra: [] };
   let last: Item | null = null;
   for (const raw of source.split('\n')) {
     const line = raw.trim();
     if (!line) continue;
-    const kv = /^(range|label-width|section|row):\s*(.*)$/i.exec(line);
+    const kv = /^(range|label-width|view|section|row):\s*(.*)$/i.exec(line);
     const key = kv?.[1].toLowerCase(), val = kv?.[2] ?? '';
     if (key === 'range') {
       const span = parseSpan(val);
       if (span) { chart.from = Math.floor(span.start / 2); chart.to = Math.ceil(span.end / 2) - 1; continue; }
     } else if (key === 'label-width' && /^\d+$/.test(val)) {
       chart.labelWidth = Math.min(MAX_LABEL, Math.max(MIN_LABEL, +val));
+      continue;
+    } else if (key === 'view' && /^(gantt|calendar|months)$/i.test(val)) {
+      chart.view = /^gantt$/i.test(val) ? 'gantt' : 'calendar'; // "months" was written by a short-lived version (D49)
       continue;
     } else if (key === 'section') {
       chart.items.push(last = { kind: 'section', name: val, extra: [] });
@@ -102,6 +116,7 @@ export function parse(source: string, now = today()): Chart {
 export function serialize(c: Chart): string {
   const out = [`range: ${isoOf(c.from)} to ${isoOf(c.to)}`];
   if (c.labelWidth !== LABEL_WIDTH) out.push(`label-width: ${c.labelWidth}`);
+  if (c.view !== 'gantt') out.push('view: ' + c.view);
   out.push(...c.extra);
   for (const i of c.items) {
     if (i.kind === 'section') out.push(`section: ${i.name}`);
@@ -146,6 +161,22 @@ export function moveItem(c: Chart, i: number, by: number) {
   const j = i + by;
   if (j < 0 || j >= c.items.length) return;
   [c.items[i], c.items[j]] = [c.items[j], c.items[i]];
+}
+
+// First and last item numbers of the rows around row i, between the section headings (or the chart's ends).
+export function sectionSpan(c: Chart, i: number): [number, number] {
+  let a = i, b = i;
+  while (a > 0 && c.items[a - 1].kind === 'row') a--;
+  while (b < c.items.length - 1 && c.items[b + 1].kind === 'row') b++;
+  return [a, b];
+}
+
+// Move row i to place j, held inside its own section. Returns the place it ended up in.
+export function moveRow(c: Chart, i: number, j: number) {
+  const [a, b] = sectionSpan(c, i);
+  j = Math.min(b, Math.max(a, j));
+  c.items.splice(j, 0, ...c.items.splice(i, 1));
+  return j;
 }
 
 export function setWeeks(c: Range, weeks: number, now = today()) {

@@ -10,7 +10,8 @@
 .gantt-names { position: relative; flex: 0 0 var(--gantt-label); min-width: 0; border-right: 1px solid var(--background-modifier-border); }
 .gantt-resize { position: absolute; top: 0; bottom: 0; right: -4px; width: 7px; z-index: 3; cursor: col-resize; }
 .gantt-resize:hover { background: linear-gradient(to right, transparent 3px, var(--interactive-accent) 3px 4px, transparent 4px); }
-.gantt-scroll { flex: 1; min-width: 0; overflow-x: auto; }
+.gantt-scroll { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; } /* the chart draws its own bar below */
+.gantt-scroll::-webkit-scrollbar { display: none; }
 .gantt-inner { position: relative; }
 
 .gantt-grid {
@@ -30,7 +31,9 @@
 .gantt-months, .gantt-days { display: flex; flex: 1; }
 .gantt-months { border-bottom: 1px solid var(--background-modifier-border); background: var(--background-primary); }
 .gantt-month, .gantt-day { flex: none; display: flex; align-items: center; justify-content: center; box-sizing: border-box; overflow: hidden; white-space: nowrap; }
-.gantt-month { display: block; line-height: 20px; text-align: center; text-overflow: ellipsis; border-right: 1px solid var(--background-modifier-border); color: var(--text-normal); font-size: var(--font-ui-smaller); }
+/* Month names are centered over the visible part of their band; the script sets each name's left (D32, D38). */
+.gantt-month { position: relative; line-height: 20px; border-right: 1px solid var(--background-modifier-border); color: var(--text-normal); font-size: var(--font-ui-smaller); }
+.gantt-month > span { position: absolute; left: 50%; transform: translateX(-50%); }
 .gantt-day { width: 40px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
 
 .gantt input.gantt-name {
@@ -41,15 +44,28 @@
 .gantt input.gantt-name:focus { background: var(--background-modifier-form-field); box-shadow: none; }
 .gantt-section input.gantt-name { font-weight: var(--font-semibold); }
 
-.gantt .gantt-color, .gantt button.gantt-swatch { flex: none; width: 12px; height: 12px; padding: 0; border: none; border-radius: 0; box-shadow: none; cursor: pointer; }
-.gantt-palette {
-  position: absolute; z-index: 10; display: grid; grid-template-columns: repeat(8, 18px); gap: 6px; padding: 8px;
-  background: var(--background-primary); border: 1px solid var(--background-modifier-border);
-}
-.gantt button.gantt-swatch { width: 18px; height: 18px; }
-.gantt button.gantt-swatch.is-active, .gantt button.gantt-swatch:focus-visible { outline: 2px solid var(--text-normal); outline-offset: 1px; }
+.gantt .gantt-color { position: relative; flex: none; width: 12px; height: 12px; cursor: pointer; }
+.gantt .gantt-color input { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: none; opacity: 0; cursor: pointer; }
+.gantt .gantt-color:focus-within { outline: 2px solid var(--text-normal); outline-offset: 1px; }
 .gantt-icon, .gantt-add { width: auto; height: auto; padding: 2px; color: var(--text-faint); }
-.gantt-add { display: flex; gap: 4px; padding: 2px 6px; color: var(--text-muted); font-size: var(--font-ui-small); }
+.gantt-add { display: flex; gap: 4px; padding: 2px 6px; color: var(--text-muted); font-size: var(--font-ui-small); white-space: nowrap; }
+/* The name column is never narrower than these two buttons in full; the script measures them once on screen. */
+.gantt-foot .gantt-add { flex: none; }
+.gantt-foot .gantt-add > span:first-child { display: flex; }
+
+/* Row handle: drag to move the row within its section; a thin accent line shows where it will land. */
+.gantt-grip { flex: none; display: flex; align-items: center; width: 14px; height: 20px; margin-left: -6px; color: var(--text-faint); cursor: grab; touch-action: none; }
+.gantt-grip svg { width: 14px; height: 14px; }
+.gantt-label.is-moving { background: var(--background-modifier-hover); }
+.gantt-drop { position: absolute; left: 0; right: 0; height: 0; margin-top: -1px; border-top: 2px solid var(--interactive-accent); z-index: 2; pointer-events: none; }
+
+/* One line under the date area: arrow, scroll bar, arrow. Each arrow scrolls one day. */
+.gantt-nav { display: flex; align-items: center; gap: 2px; margin: 2px 1px 0 calc(var(--gantt-label) + 2px); }
+.gantt .gantt-step { flex: none; width: auto; height: auto; padding: 2px; color: var(--text-muted); }
+.gantt-rail { position: relative; flex: 1; height: 8px; background: var(--background-modifier-hover); cursor: pointer; }
+.gantt-thumb { position: absolute; top: 0; bottom: 0; background: var(--background-modifier-border-hover, var(--text-faint)); cursor: grab; }
+.gantt-thumb:hover { background: var(--text-faint); }
+.gantt-nav.is-idle .gantt-rail { visibility: hidden; } /* nothing to scroll */
 
 /* Bars: fill in the row color, left and right ends 3px in a darker shade of it, to show where to grab. */
 .gantt-bar {
@@ -65,6 +81,13 @@
 .gantt-ghost { --bar: var(--interactive-accent); opacity: 0.5; }
 .gantt-waiting { display: none; }
 .gantt input.gantt-bar-input { position: absolute; left: 0; top: -2px; min-width: 140px; height: 24px; z-index: 3; box-shadow: none; }
+
+/* Bar dates box: one line each for start and end, a message line, then Apply. */
+.gantt-dates { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.gantt-dates label { width: 40px; }
+.gantt-dates input { width: 120px; }
+.gantt-dates-msg { min-height: 1.4em; color: var(--text-error); font-size: var(--font-ui-small); }
+.gantt-dates-apply { display: flex; justify-content: flex-end; }
 
 /* Combined tab: Filter button with its drop-down and saved sets, then one timeline with a heading row per chart. */
 .gantt-filter-bar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-bottom: 6px; font-size: var(--font-ui-small); }
@@ -93,3 +116,32 @@
 .gantt-section .gantt-text { font-weight: var(--font-semibold); }
 .gantt-note { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: var(--font-semibold); }
 .gantt span.gantt-color { cursor: default; }
+
+/* Gantt | Calendar switch at the top right; the view shown looks pressed. */
+.gantt-switch { display: flex; margin-left: 6px; border: 1px solid var(--background-modifier-border); border-radius: 4px; overflow: hidden; }
+.gantt .gantt-switch button { height: auto; padding: 2px 8px; border: none; border-radius: 0; box-shadow: none; background: transparent; color: var(--text-muted); font-size: var(--font-ui-small); }
+.gantt .gantt-switch button + button { border-left: 1px solid var(--background-modifier-border); }
+.gantt .gantt-switch button.is-active { background: var(--background-modifier-hover); color: var(--text-normal); }
+
+/* Calendar views at the Gantt grid's scale: a day 40px wide like a Gantt day, a strip level 33px like a Gantt row.
+   Month line with arrows, then the month (or months side by side, centered), each: weekday names and one line per week. */
+.gantt-cal-head { display: flex; align-items: center; justify-content: center; gap: 8px; height: 32px; }
+.gantt-cal-title { min-width: 120px; text-align: center; font-weight: var(--font-semibold); }
+.gantt-cal-months { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; }
+.gantt-cal-month { flex: none; border: 1px solid var(--background-modifier-border); }
+.gantt-cal-name { text-align: center; line-height: 24px; border-bottom: 1px solid var(--background-modifier-border); font-weight: var(--font-semibold); }
+.gantt-cal-names, .gantt-cal-week { display: grid; grid-template-columns: repeat(7, 40px); border-bottom: 1px solid var(--background-modifier-border); }
+.gantt-cal-names > div { text-align: center; line-height: 22px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.gantt-cal-week { position: relative; }
+.gantt-cal-week:last-child { border-bottom: none; }
+.gantt-cal-day { box-sizing: border-box; padding: 2px 4px; line-height: 14px; border-right: 1px solid var(--background-modifier-border); color: var(--text-muted); font-size: var(--font-ui-smaller); }
+.gantt-cal-day:last-child { border-right: none; }
+.gantt-cal-day.is-weekend { background: var(--background-modifier-hover); }
+.gantt-cal-day.is-other { color: var(--text-faint); }
+.gantt-cal-day.is-today .gantt-cal-num { color: var(--interactive-accent); font-weight: var(--font-bold); }
+/* Strips: the Gantt bar look and size, name centered, no grab or resize cursors. */
+.gantt-cal-bar { justify-content: center; cursor: default; }
+.gantt-cal-bar.is-cut-left { border-left-width: 0; }
+.gantt-cal-bar.is-cut-right { border-right-width: 0; } /* darker ends only at the bar's real start and end */
+.gantt-cal-bar.is-other { opacity: 0.35; } /* over the neighboring month's days, faded like their numbers */
+.gantt-cal-bar::before, .gantt-cal-bar::after { display: none; }

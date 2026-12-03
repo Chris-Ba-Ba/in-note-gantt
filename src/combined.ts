@@ -1,15 +1,16 @@
 // Main-area tab that shows the bars of every gantt chart in the vault on one timeline, with a Filter drop-down
 // (note > section > activity), saved filter sets, and a fold arrow per note heading.
 import { ItemView, Menu, Modal, Notice, TAbstractFile, TFile, setIcon, type App, type Plugin, type WorkspaceLeaf } from 'obsidian';
-import { blocks, parse, serialize, setWeeks, today, PAST_DAYS, type Chart, type Range } from './model.ts';
+import { blocks, parse, serialize, setWeeks, today, PAST_DAYS, type Chart, type Range, type ViewKind } from './model.ts';
 import { drawTimeline, h, type Group, type ViewState } from './view.ts';
 import { blockAt, openEditor, run, writeBlock } from './write.ts';
 
 export const VIEW_TYPE = 'gantt-combined';
 interface Entry { path: string; index: number; name: string; source: string; chart: Chart }
 export interface FilterSet { name: string; hidden: string[] }
-// hidden: keys of unticked charts, sections and activities; folded: keys of charts folded in the timeline.
-export interface Data { hidden: string[]; folded: string[]; sets: FilterSet[]; range?: Range }
+// hidden: keys of unticked charts, sections and activities; folded: keys of charts folded in the timeline;
+// view: Gantt or the two-month calendar; calendar: true, or view: 'months', is how earlier versions saved it.
+export interface Data { hidden: string[]; folded: string[]; sets: FilterSet[]; range?: Range; view?: ViewKind | 'months'; calendar?: boolean }
 interface Owner { data: Data; saveData(d: Data): Promise<void> } // the plugin, which loads and keeps the data
 type Step = { path: string; index: number; before: string; after: string };
 // One line of the filter tree. item: the chart item it draws (section heading or row), -1 for none.
@@ -158,6 +159,15 @@ export class CombinedView extends ItemView {
 
   changed() { void this.plugin.saveData(this.data); this.draw(); }
 
+  // Obsidian calls this when the tab changes size: draw again so the dates or months fill the new width (D52).
+  private width = 0;
+  onResize() {
+    if (this.contentEl.clientWidth === this.width) return;
+    this.width = this.contentEl.clientWidth;
+    if (this.state.busy) return this.schedule();
+    this.draw();
+  }
+
   draw() {
     const root = this.contentEl;
     root.replaceChildren();
@@ -212,7 +222,9 @@ export class CombinedView extends ItemView {
     drawTimeline(h('div', '', root), {
       app: this.app, state: this.state, undo: () => this.undo(),
       range: this.range, setRange: () => { this.data.range = { ...this.range }; void this.plugin.saveData(this.data); this.draw(); },
-      labelWidth: 160, editRows: false, groups,
+      labelWidth: 160, editRows: false, groups, fill: true,
+      view: this.data.view ? (this.data.view === 'gantt' ? 'gantt' : 'calendar') : this.data.calendar ? 'calendar' : 'gantt',
+      setView: v => { this.data.view = v; delete this.data.calendar; this.state.focus = true; this.changed(); },
     }, this.now());
   }
 

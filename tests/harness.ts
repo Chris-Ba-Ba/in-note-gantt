@@ -5,11 +5,16 @@ w.start = (source: string) => {
   w.saved = [];
   w.undos = 0;
   const state = { scroll: 0, focus: false, focusItem: -1 };
-  const draw = (src: string) => renderChart(root, src, {
-    app: {} as any, state,
-    save: (t: string) => { w.saved.push(t); draw(t); }, // Obsidian redraws the chart from the new text
-    undo: () => { w.undos++; },
-  }, new Date(2026, 11, 2, 10, 0));
+  // Like Obsidian: each redraw goes into a new element that is off screen while it is drawn.
+  const draw = (src: string) => {
+    const el = document.createElement('div');
+    renderChart(el, src, {
+      app: {} as any, state,
+      save: (t: string) => { w.saved.push(t); draw(t); }, // Obsidian redraws the chart from the new text
+      undo: () => { w.undos++; },
+    }, new Date(2026, 11, 2, 10, 0));
+    root.replaceChildren(el); // put on screen only after drawing, as Obsidian does
+  };
   draw(source);
 };
 
