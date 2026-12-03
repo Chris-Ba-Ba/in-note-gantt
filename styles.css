@@ -1,0 +1,95 @@
+/* Uses only Obsidian's own theme variables, so light and dark themes both work. Thin lines, no shadows. */
+.gantt { --gantt-label: 220px; position: relative; outline: none; font-size: var(--font-ui-small); }
+.gantt-toolbar { display: flex; justify-content: flex-end; padding-bottom: 4px; }
+.markdown-source-view .gantt-toolbar { padding-right: 36px; } /* clear Obsidian's own edit button */
+.gantt-range { display: flex; gap: 6px; width: auto; height: auto; padding: 2px 6px; font-size: var(--font-ui-small); color: var(--text-muted); }
+.gantt-range-icon { display: flex; }
+
+/* Name column and date area side by side; only the date area scrolls, so its scroll bar starts at the name column. */
+.gantt-body { display: flex; border: 1px solid var(--background-modifier-border); }
+.gantt-names { position: relative; flex: 0 0 var(--gantt-label); min-width: 0; border-right: 1px solid var(--background-modifier-border); }
+.gantt-resize { position: absolute; top: 0; bottom: 0; right: -4px; width: 7px; z-index: 3; cursor: col-resize; }
+.gantt-resize:hover { background: linear-gradient(to right, transparent 3px, var(--interactive-accent) 3px 4px, transparent 4px); }
+.gantt-scroll { flex: 1; min-width: 0; overflow-x: auto; }
+.gantt-inner { position: relative; }
+
+.gantt-grid {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image: repeating-linear-gradient(to right, var(--background-modifier-border) 0 1px, transparent 1px 40px);
+}
+.gantt-weekend { position: absolute; top: 0; bottom: 0; background: var(--background-modifier-hover); }
+.gantt-today { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--interactive-accent); }
+
+/* Every row is 32px plus a 1px line in both columns, so names and bars stay level. */
+.gantt-head-cell, .gantt-head { height: 44px; box-sizing: border-box; border-bottom: 1px solid var(--background-modifier-border); }
+.gantt-label, .gantt-lane { height: 33px; box-sizing: border-box; border-bottom: 1px solid var(--background-modifier-border); }
+.gantt-label { display: flex; align-items: center; gap: 4px; padding: 0 4px 0 8px; }
+.gantt-lane { position: relative; overflow: hidden; touch-action: none; }
+
+.gantt-head { position: relative; display: flex; flex-direction: column; }
+.gantt-months, .gantt-days { display: flex; flex: 1; }
+.gantt-months { border-bottom: 1px solid var(--background-modifier-border); background: var(--background-primary); }
+.gantt-month, .gantt-day { flex: none; display: flex; align-items: center; justify-content: center; box-sizing: border-box; overflow: hidden; white-space: nowrap; }
+.gantt-month { display: block; line-height: 20px; text-align: center; text-overflow: ellipsis; border-right: 1px solid var(--background-modifier-border); color: var(--text-normal); font-size: var(--font-ui-smaller); }
+.gantt-day { width: 40px; color: var(--text-muted); font-size: var(--font-ui-smaller); }
+
+.gantt input.gantt-name {
+  flex: 1; min-width: 0; height: 24px; padding: 0 4px;
+  border: none; border-radius: 2px; background: transparent; box-shadow: none; font-size: inherit;
+}
+.gantt input.gantt-name:hover { background: var(--background-modifier-hover); }
+.gantt input.gantt-name:focus { background: var(--background-modifier-form-field); box-shadow: none; }
+.gantt-section input.gantt-name { font-weight: var(--font-semibold); }
+
+.gantt .gantt-color, .gantt button.gantt-swatch { flex: none; width: 12px; height: 12px; padding: 0; border: none; border-radius: 0; box-shadow: none; cursor: pointer; }
+.gantt-palette {
+  position: absolute; z-index: 10; display: grid; grid-template-columns: repeat(8, 18px); gap: 6px; padding: 8px;
+  background: var(--background-primary); border: 1px solid var(--background-modifier-border);
+}
+.gantt button.gantt-swatch { width: 18px; height: 18px; }
+.gantt button.gantt-swatch.is-active, .gantt button.gantt-swatch:focus-visible { outline: 2px solid var(--text-normal); outline-offset: 1px; }
+.gantt-icon, .gantt-add { width: auto; height: auto; padding: 2px; color: var(--text-faint); }
+.gantt-add { display: flex; gap: 4px; padding: 2px 6px; color: var(--text-muted); font-size: var(--font-ui-small); }
+
+/* Bars: fill in the row color, left and right ends 3px in a darker shade of it, to show where to grab. */
+.gantt-bar {
+  --edge: color-mix(in srgb, var(--bar) 70%, black);
+  position: absolute; top: 6px; height: 20px; box-sizing: border-box; border-radius: 2px;
+  background: var(--bar); border-left: 3px solid var(--edge); border-right: 3px solid var(--edge);
+  display: flex; align-items: center; padding: 0 4px; cursor: grab; font-size: var(--font-ui-smaller);
+}
+.gantt-bar::before, .gantt-bar::after { content: ''; position: absolute; top: 0; bottom: 0; width: 6px; cursor: ew-resize; }
+.gantt-bar::before { left: -3px; }
+.gantt-bar::after { right: -3px; }
+.gantt-bar-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+.gantt-ghost { --bar: var(--interactive-accent); opacity: 0.5; }
+.gantt-waiting { display: none; }
+.gantt input.gantt-bar-input { position: absolute; left: 0; top: -2px; min-width: 140px; height: 24px; z-index: 3; box-shadow: none; }
+
+/* Combined tab: Filter button with its drop-down and saved sets, then one timeline with a heading row per chart. */
+.gantt-filter-bar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-bottom: 6px; font-size: var(--font-ui-small); }
+.gantt-filter-bar button { height: auto; padding: 2px 8px; font-size: var(--font-ui-small); box-shadow: none; border: 1px solid var(--background-modifier-border); background: transparent; }
+.gantt-filter-bar .gantt-filter-button { display: flex; gap: 6px; }
+.gantt-filter-bar .gantt-filter-button.is-active, .gantt-filter-bar .gantt-set:hover { border-color: var(--interactive-accent); }
+.gantt-filter-bar .gantt-set-add { border-style: dashed; color: var(--text-muted); }
+.gantt-filter-pop {
+  position: absolute; top: 100%; left: 0; z-index: 20; width: 340px; max-width: 100%; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 6px; padding: 8px;
+  background: var(--background-primary); border: 1px solid var(--background-modifier-border);
+}
+.gantt-filter-search { width: 100%; }
+.gantt-filter-actions { display: flex; gap: 6px; }
+.gantt-filter-tree { max-height: 320px; overflow-y: auto; }
+.gantt-filter { display: flex; align-items: center; gap: 4px; min-height: 24px; }
+.gantt-filter label { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.gantt-filter input[type=checkbox] { accent-color: var(--interactive-accent); }
+.gantt-filter-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.gantt-filter-row { color: var(--text-muted); }
+.gantt-filter-count { flex: none; color: var(--text-faint); font-size: var(--font-ui-smaller); }
+.gantt-fold, .gantt-fold-space { flex: none; display: flex; width: 16px; height: 16px; padding: 0; color: var(--text-muted); }
+.gantt-heading button.gantt-fold { width: 18px; height: 18px; }
+.gantt-empty { color: var(--text-muted); font-size: var(--font-ui-small); }
+.gantt-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 4px; }
+.gantt-section .gantt-text { font-weight: var(--font-semibold); }
+.gantt-note { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: var(--font-semibold); }
+.gantt span.gantt-color { cursor: default; }
