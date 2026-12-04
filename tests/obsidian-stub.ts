@@ -1,5 +1,13 @@
 // Stand-in for the parts of Obsidian the chart view uses, so the view can be tried in a headless browser.
 const w = window as any;
+// Obsidian's global createEl, as far as the plugin uses it.
+w.createEl = (tag: string, o: { cls?: string; text?: string; parent?: HTMLElement } = {}) => {
+  const el = document.createElement(tag);
+  if (o.cls) el.className = o.cls;
+  if (o.text) el.textContent = o.text;
+  o.parent?.appendChild(el);
+  return el;
+};
 class Item {
   title = ''; cb = () => {}; disabled = false;
   setTitle(t: string) { this.title = t; return this; }

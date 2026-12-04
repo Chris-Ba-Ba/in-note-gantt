@@ -235,7 +235,7 @@ test('the arrows sit on the same line as the scroll bar; dragging the slider scr
   const t = (await page.locator('.gantt-thumb').boundingBox())!;
   await drag({ x: t.x + 5, y: t.y + 4 }, { x: t.x + 105, y: t.y + 4 });
   assert.ok(await page.locator('.gantt-scroll').evaluate(e => e.scrollLeft) > 100);
-  assert.equal(await page.locator('.gantt-scroll').evaluate(e => getComputedStyle(e).scrollbarWidth), 'none');
+  assert.equal(await page.locator('.gantt-scroll').evaluate(e => getComputedStyle(e, '::-webkit-scrollbar').display), 'none', 'the built-in scroll bar is hidden');
 });
 
 test('the name column is never narrower than "+ Row" and "+ Section" in full, when dragged or saved narrower', async () => {

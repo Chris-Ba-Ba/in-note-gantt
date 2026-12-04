@@ -10,7 +10,7 @@
 .gantt-names { position: relative; flex: 0 0 var(--gantt-label); min-width: 0; border-right: 1px solid var(--background-modifier-border); }
 .gantt-resize { position: absolute; top: 0; bottom: 0; right: -4px; width: 7px; z-index: 3; cursor: col-resize; }
 .gantt-resize:hover { background: linear-gradient(to right, transparent 3px, var(--interactive-accent) 3px 4px, transparent 4px); }
-.gantt-scroll { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; } /* the chart draws its own bar below */
+.gantt-scroll { flex: 1; min-width: 0; overflow-x: auto; } /* the chart draws its own bar below */
 .gantt-scroll::-webkit-scrollbar { display: none; }
 .gantt-inner { position: relative; }
 

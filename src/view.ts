@@ -26,11 +26,7 @@ const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, parent?: HTMLElement, text?: string) {
-  const el = document.createElement(tag);
-  el.className = cls;
-  if (text) el.textContent = text;
-  parent?.appendChild(el);
-  return el;
+  return createEl(tag, { cls, text, parent });
 }
 const hex6 = (c: string) => c.length === 4 ? '#' + [...c.slice(1)].map(x => x + x).join('') : c;
 export function ink(color: string) { // black or white text, whichever has the higher contrast on the bar color
